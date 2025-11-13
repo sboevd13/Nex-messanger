@@ -45,11 +45,19 @@ class HomeFilteredRoomsController @Inject constructor(
 
     private val shouldUseSingleLine: Boolean
 
+    private var spaces: List<RoomSummary> = emptyList()
+
+
     var initialLoadOccurred = false
 
     init {
         val fontScale = fontScalePreferences.getResolvedFontScaleValue()
         shouldUseSingleLine = fontScale.scale > FontScalePreferences.SCALE_LARGE
+    }
+
+    fun submitSpacesList(spaces: List<RoomSummary>) {
+        this.spaces = spaces
+        requestModelBuild()
     }
 
     fun submitRoomsList(roomsList: PagedList<RoomSummary>) {
@@ -61,13 +69,28 @@ class HomeFilteredRoomsController @Inject constructor(
     }
 
     override fun addModels(models: List<EpoxyModel<*>>) {
+        // Рисуем наши папки в начале
+        spaces.forEach { spaceSummary ->
+            val spaceModel = roomSummaryItemFactory.create(
+                    roomSummary = spaceSummary,
+                    roomChangeMembershipStates = emptyMap(),
+                    selectedRoomIds = emptySet(),
+                    displayMode = RoomListDisplayMode.ROOMS,
+                    listener = listener,
+                    singleLineLastEvent = shouldUseSingleLine
+            )
+            add(spaceModel)
+        }
+
+        // Проверяем пустой экран
         val emptyStateData = this.emptyStateData
-        if (models.isEmpty() && emptyStateData != null) {
+        if (models.isEmpty() && spaces.isEmpty() && emptyStateData != null) {
             roomListEmptyItem {
                 id("state_item")
                 emptyData(emptyStateData)
             }
         } else {
+            // Рисуем чаты
             super.addModels(models)
         }
     }

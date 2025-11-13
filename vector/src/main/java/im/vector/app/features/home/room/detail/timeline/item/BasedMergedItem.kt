@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.annotation.LayoutRes
+import androidx.core.view.isVisible
 import im.vector.app.R
 import im.vector.app.features.home.AvatarRenderer
 import im.vector.lib.strings.CommonStrings
@@ -22,6 +23,7 @@ abstract class BasedMergedItem<H : BasedMergedItem.Holder>(@LayoutRes layoutId: 
 
     override fun bind(holder: H) {
         super.bind(holder)
+        holder.expandView.isVisible = false
         holder.expandView.setOnClickListener {
             attributes.onCollapsedStateChanged(!attributes.isCollapsed)
         }

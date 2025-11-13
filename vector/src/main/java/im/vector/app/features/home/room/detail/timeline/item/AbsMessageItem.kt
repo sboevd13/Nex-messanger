@@ -28,6 +28,7 @@ import im.vector.app.core.ui.views.SendStateImageView
 import im.vector.app.features.home.AvatarRenderer
 import im.vector.app.features.home.room.detail.timeline.MessageColorProvider
 import im.vector.app.features.home.room.detail.timeline.TimelineEventController
+import im.vector.app.features.home.room.detail.timeline.style.TimelineMessageLayout
 import org.matrix.android.sdk.api.session.threads.ThreadDetails
 import org.matrix.android.sdk.api.util.MatrixItem
 
@@ -96,6 +97,11 @@ abstract class AbsMessageItem<H : AbsMessageItem.Holder>(
             holder.timeView.isVisible = false
         }
 
+        //Управление видимостью хвостика
+        val bubbleLayout = attributes.informationData.messageLayout as? TimelineMessageLayout.Bubble
+        holder.messageTail.isVisible = bubbleLayout?.showTail == true && bubbleLayout.isIncoming == false
+        holder.messageTailIncoming.isVisible = bubbleLayout?.showTail == true && bubbleLayout.isIncoming == true
+
         // Render send state indicator
         holder.sendStateImageView.render(attributes.informationData.sendStateDecoration)
         holder.eventSendingIndicator.isVisible = attributes.informationData.sendStateDecoration == SendStateDecoration.SENDING_MEDIA
@@ -155,6 +161,8 @@ abstract class AbsMessageItem<H : AbsMessageItem.Holder>(
         val threadSummaryCounterTextView by bind<TextView>(R.id.messageThreadSummaryCounterTextView)
         val threadSummaryAvatarImageView by bind<ImageView>(R.id.messageThreadSummaryAvatarImageView)
         val threadSummaryInfoTextView by bind<TextView>(R.id.messageThreadSummaryInfoTextView)
+        val messageTail by bind<ImageView>(R.id.messageTail)
+        val messageTailIncoming by bind<ImageView>(R.id.messageTailIncoming)
     }
 
     /**

@@ -8,6 +8,7 @@
 package im.vector.app.features.home.room.list.home
 
 import android.widget.ImageView
+import androidx.lifecycle.asFlow
 import androidx.paging.PagedList
 import com.airbnb.mvrx.MavericksViewModelFactory
 import dagger.assisted.Assisted
@@ -43,6 +44,7 @@ import org.matrix.android.sdk.api.extensions.orFalse
 import org.matrix.android.sdk.api.query.QueryStringValue
 import org.matrix.android.sdk.api.query.RoomCategoryFilter
 import org.matrix.android.sdk.api.query.RoomTagQueryFilter
+import org.matrix.android.sdk.api.query.SpaceFilter
 import org.matrix.android.sdk.api.query.toActiveSpaceOrNoFilter
 import org.matrix.android.sdk.api.session.Session
 import org.matrix.android.sdk.api.session.getRoom
@@ -59,6 +61,13 @@ import org.matrix.android.sdk.api.util.Optional
 import org.matrix.android.sdk.api.util.toMatrixItem
 import org.matrix.android.sdk.api.util.toOption
 import org.matrix.android.sdk.flow.flow
+import timber.log.Timber
+
+import org.matrix.android.sdk.api.session.room.spaceSummaryQueryParams
+import org.matrix.android.sdk.api.session.space.model.TopLevelSpaceComparator
+import org.matrix.android.sdk.api.session.events.model.toModel
+import org.matrix.android.sdk.api.session.room.accountdata.RoomAccountDataTypes
+import org.matrix.android.sdk.api.session.space.model.SpaceOrderContent
 
 class HomeRoomListViewModel @AssistedInject constructor(
         @Assisted initialState: HomeRoomListViewState,
@@ -98,12 +107,84 @@ class HomeRoomListViewModel @AssistedInject constructor(
         )
     }
 
+    private val allRoomsFlow: Flow<List<RoomSummary>> = session.flow().liveRoomSummaries(
+            roomSummaryQueryParams {
+                memberships = listOf(Membership.JOIN)
+                roomCategoryFilter = RoomCategoryFilter.ONLY_ROOMS // Только чаты, исключая папки
+            },
+            sortOrder = RoomSortOrder.ACTIVITY // Самые свежие вверху
+    )
+
     init {
         observeOrderPreferences()
         observeInvites()
         observeRecents()
         observeFilterTabs()
         observeSpaceChanges()
+        observeSpaces()
+    }
+
+    private fun observeSpaces() {
+        spaceStateHandler.getSelectedSpaceFlow()
+                .onStart { emit(spaceStateHandler.getCurrentSpace().toOption()) }
+                .distinctUntilChanged()
+                .flatMapLatest { selectedSpaceOption ->
+                    if (selectedSpaceOption.getOrNull() != null) {
+                        flowOf<List<RoomSummary>>(emptyList())
+                    } else {
+                        val rootSpacesFlow = combine(
+                                session.spaceService().getSpaceSummariesLive(spaceSummaryQueryParams { memberships = listOf(Membership.JOIN) }).asFlow(),
+                                session.accountDataService()
+                                        .getLiveRoomAccountDataEvents(setOf(RoomAccountDataTypes.EVENT_TYPE_SPACE_ORDER))
+                                        .asFlow()
+                        ) { spaces, _ ->
+                            val rootSpaces = spaces.filter { it.flattenParentIds.isEmpty() }
+                            val orders = rootSpaces.associate {
+                                it.roomId to session.getRoom(it.roomId)
+                                        ?.roomAccountDataService()
+                                        ?.getAccountDataEvent(RoomAccountDataTypes.EVENT_TYPE_SPACE_ORDER)
+                                        ?.content.toModel<SpaceOrderContent>()
+                                        ?.safeOrder()
+                            }
+                            rootSpaces.sortedWith(TopLevelSpaceComparator(orders))
+                        }
+
+                        combine(rootSpacesFlow, allRoomsFlow) { rootSpaces, allRooms ->
+                            Timber.d("### Enrichment: Got ${rootSpaces.size} root spaces and ${allRooms.size} total rooms.")
+
+                            rootSpaces.map { space ->
+// Находим ВСЕ чаты, которые принадлежат этой папке
+                                val roomsInSpace = allRooms.filter { it.flattenParentIds.contains(space.roomId) }
+
+                                // Находим самый свежий из них
+                                val latestRoomInSpace = roomsInSpace.firstOrNull()
+
+                                if (latestRoomInSpace != null) {
+                                    // СУММИРУЕМ СЧЕТЧИКИ
+                                    val totalNotificationCount = roomsInSpace.sumOf { it.notificationCount }
+                                    val totalHighlightCount = roomsInSpace.sumOf { it.highlightCount }
+
+                                    // Создаем копию папки с обновленными данными
+                                    space.copy(
+                                            latestPreviewableEvent = latestRoomInSpace.latestPreviewableEvent,
+                                            notificationCount = totalNotificationCount,
+                                            highlightCount = totalHighlightCount,
+                                            topic = latestRoomInSpace.displayName,
+                                            hasUnreadMessages = totalNotificationCount > 0
+                                    )
+                                } else {
+                                    // Если в папке нет чатов, возвращаем ее как есть
+                                    space
+                                }
+                            }
+                        }
+                    }
+                }
+                .onEach { finalSpacesList ->
+                    Timber.d("### observeSpaces: Updating state. Final number of spaces: ${finalSpacesList.size}")
+                    setState { copy(spaces = finalSpacesList) }
+                }
+                .launchIn(viewModelScope)
     }
 
     private fun observeSpaceChanges() {
@@ -115,8 +196,17 @@ class HomeRoomListViewModel @AssistedInject constructor(
                 .onEach { selectedSpaceOption ->
                     val selectedSpace = selectedSpaceOption.orNull()
                     updateEmptyState()
+
+                    val chatFilter = if (selectedSpace == null) {
+                        // Если мы в корне, нам нужны ТОЛЬКО чаты-сироты
+                        SpaceFilter.OrphanRooms
+                    } else {
+                        // Если мы внутри папки, нам нужно ее содержимое
+                        selectedSpace.roomId.toActiveSpaceOrNoFilter()
+                    }
+
                     filteredPagedRoomSummariesLive.queryParams = filteredPagedRoomSummariesLive.queryParams.copy(
-                            spaceFilter = selectedSpace?.roomId.toActiveSpaceOrNoFilter()
+                            spaceFilter = chatFilter
                     )
                 }
                 .launchIn(viewModelScope)

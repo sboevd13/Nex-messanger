@@ -98,7 +98,7 @@
             app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
+<!--
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/newLayoutOpenSpacesButton"
         style="@style/Widget.Vector.FloatingActionButton"
@@ -139,21 +139,45 @@
         tools:ignore="MissingConstraints"
         tools:text="147"
         tools:visibility="visible" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
+-->
+    <androidx.cardview.widget.CardView
         android:id="@+id/newLayoutCreateChatButton"
-        style="@style/Widget.Vector.FloatingActionButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
-        android:contentDescription="@string/a11y_create_message"
-        android:src="@drawable/ic_new_chat"
-        android:visibility="gone"
+
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
+
+        app:cardCornerRadius="32dp"
+        app:cardElevation="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        tools:targetApi="lollipop_mr1"
-        tools:visibility="visible" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Внутренний контейнер, чтобы положить градиент и иконку друг на друга -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- Слой 1: Наш градиентный фон -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_fab_gradient" />
+
+            <!-- Слой 2: Наша иконка, теперь она точно будет видна -->
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:src="@drawable/pencil_ic"
+                app:tint="@android:color/white" />
+
+        </FrameLayout>
+
+    </androidx.cardview.widget.CardView>
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

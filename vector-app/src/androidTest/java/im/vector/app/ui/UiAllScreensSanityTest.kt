@@ -177,7 +177,6 @@ class UiAllScreensSanityTest {
                     postMessage(message)
                     replyToThread(message)
                     viewInRoom(message)
-                    openThreadSummaries()
                     selectThreadSummariesFilter()
                 }
             }

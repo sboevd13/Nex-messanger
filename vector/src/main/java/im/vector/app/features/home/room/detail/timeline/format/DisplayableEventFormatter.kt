@@ -152,6 +152,7 @@ class DisplayableEventFormatter @Inject constructor(
                 span {
                     text = noticeEventFormatter.format(timelineEvent, isDm) ?: ""
                     textStyle = "italic"
+
                 }
             }
         }

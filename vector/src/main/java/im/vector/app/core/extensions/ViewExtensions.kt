@@ -26,8 +26,13 @@ import androidx.transition.Fade
 import androidx.transition.Transition
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
+import com.google.android.material.textfield.TextInputEditText
 import im.vector.app.core.animations.SimpleTransitionListener
 import im.vector.app.features.themes.ThemeUtils
+
+fun TextInputEditText.content(): String {
+    return this.text.toString()
+}
 
 fun EditText.hidePassword() {
     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD

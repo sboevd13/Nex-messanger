@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Фон. #40FFFFFF - это белый цвет с ~25% прозрачностью. Можешь поиграть со значением 40. -->
+    <solid android:color="#80FFFFFF" />
+    <!-- Скругленные углы -->
+    <corners android:radius="8dp" />
+</shape>

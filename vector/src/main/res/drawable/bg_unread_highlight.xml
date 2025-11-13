@@ -4,5 +4,8 @@
 
     <corners android:radius="40dp" />
 
-    <solid android:color="?colorError" />
+    <gradient
+        android:startColor="@color/nex_accent_start"
+        android:endColor="@color/nex_accent_end"
+        android:angle="45" />
 </shape>

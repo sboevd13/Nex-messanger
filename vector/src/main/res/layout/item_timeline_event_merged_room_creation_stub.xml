@@ -184,7 +184,8 @@
             android:paddingBottom="4dp"
             android:text="@string/merged_events_expand"
             android:textColor="?colorSecondary"
-            android:textStyle="italic" />
+            android:textStyle="italic"
+            tools:visibility="invisible"/>
 
     </RelativeLayout>
 

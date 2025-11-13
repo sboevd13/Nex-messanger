@@ -792,12 +792,6 @@ class TimelineFragment :
             timelineViewModel.handle(RoomDetailAction.JoinJitsiCall)
         }
 
-        // Custom thread notification menu item
-        menu.findItem(R.id.menu_timeline_thread_list)?.let { menuItem ->
-            menuItem.actionView?.setOnClickListener {
-                handleMenuItemSelected(menuItem)
-            }
-        }
     }
 
     override fun handlePrepareMenu(menu: Menu) {
@@ -836,18 +830,11 @@ class TimelineFragment :
                 @Suppress("AlwaysShowAction")
                 matrixAppsMenuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             }
-
-            // Handle custom threads badge notification
-            updateMenuThreadNotificationBadge(menu, state)
         }
     }
 
     override fun handleMenuItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.invite -> {
-                navigator.openInviteUsersToRoom(requireActivity(), timelineArgs.roomId)
-                true
-            }
             R.id.timeline_setting -> {
                 navigator.openRoomProfile(requireActivity(), timelineArgs.roomId)
                 true
@@ -862,10 +849,6 @@ class TimelineFragment :
             }
             R.id.video_call -> {
                 callActionsHandler.onVideoCallClicked()
-                true
-            }
-            R.id.menu_timeline_thread_list -> {
-                navigateToThreadList()
                 true
             }
             R.id.search -> {
@@ -902,29 +885,7 @@ class TimelineFragment :
     /**
      * Update menu thread notification badge appropriately.
      */
-    @SuppressLint("SetTextI18n")
-    private fun updateMenuThreadNotificationBadge(menu: Menu, state: RoomDetailViewState) {
-        val menuThreadList = menu.findItem(R.id.menu_timeline_thread_list).actionView
-        val badgeFrameLayout = menuThreadList?.findViewById<FrameLayout>(R.id.threadNotificationBadgeFrameLayout) ?: return
-        val badgeTextView = menuThreadList.findViewById<TextView>(R.id.threadNotificationBadgeTextView)
 
-        val unreadThreadMessages = state.threadNotificationBadgeState.numberOfLocalUnreadThreads
-        val userIsMentioned = state.threadNotificationBadgeState.isUserMentioned
-
-        if (unreadThreadMessages > 0) {
-            badgeFrameLayout.isVisible = true
-            badgeTextView.text = "$unreadThreadMessages"
-            val badgeDrawable = DrawableCompat.wrap(badgeFrameLayout.background)
-            val color = ContextCompat.getColor(
-                    requireContext(),
-                    if (userIsMentioned) im.vector.lib.ui.styles.R.color.palette_vermilion else im.vector.lib.ui.styles.R.color.palette_gray_200
-            )
-            DrawableCompat.setTint(badgeDrawable, color)
-            badgeFrameLayout.background = badgeDrawable
-        } else {
-            badgeFrameLayout.isVisible = false
-        }
-    }
 
     /**
      * View and highlight the original root thread message in the main timeline.

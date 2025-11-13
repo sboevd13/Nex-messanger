@@ -71,6 +71,9 @@ class TimelineMessageLayoutFactory @Inject constructor(
     private val cornerRadius: Float by lazy {
         resources.getDimensionPixelSize(im.vector.lib.ui.styles.R.dimen.chat_bubble_corner_radius).toFloat()
     }
+    private val cornerRadiusPrev: Float by lazy {
+        resources.getDimensionPixelSize(im.vector.lib.ui.styles.R.dimen.chat_bubble_corner_radius_prev).toFloat()
+    }
 
     private val isRTL: Boolean by lazy {
         localeProvider.isRTL()
@@ -125,6 +128,7 @@ class TimelineMessageLayoutFactory @Inject constructor(
                             showDisplayName = showInformation && !isSentByMe,
                             addTopMargin = isFirstFromThisSender && isSentByMe,
                             isIncoming = !isSentByMe,
+                            showTail = isLastFromThisSender,
                             cornersRadius = cornersRadius,
                             isPseudoBubble = messageContent.isPseudoBubble(),
                             timestampInsideMessage = messageContent.timestampInsideMessage(),
@@ -189,9 +193,9 @@ class TimelineMessageLayoutFactory @Inject constructor(
         } else {
             TimelineMessageLayout.Bubble.CornersRadius(
                     topStartRadius = cornerRadius,
-                    topEndRadius = if (isFirstFromThisSender) cornerRadius else 0f,
+                    topEndRadius = if (isFirstFromThisSender) cornerRadius else cornerRadiusPrev,
                     bottomStartRadius = cornerRadius,
-                    bottomEndRadius = if (isLastFromThisSender) cornerRadius else 0f
+                    bottomEndRadius = if (isLastFromThisSender) cornerRadius else cornerRadiusPrev
             )
         }
     }

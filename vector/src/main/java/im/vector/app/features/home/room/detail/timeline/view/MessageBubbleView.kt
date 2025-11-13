@@ -101,21 +101,24 @@ class MessageBubbleView @JvmOverloads constructor(
 
     private fun TimelineMessageLayout.Bubble.updateDrawables() = apply {
         val shapeAppearanceModel = cornersRadius.shapeAppearanceModel()
-        bubbleDrawable.apply {
-            this.shapeAppearanceModel = shapeAppearanceModel
-            this.fillColor = if (isPseudoBubble) {
-                ColorStateList.valueOf(Color.TRANSPARENT)
+        if (isPseudoBubble) {
+            // Для сгруппированных сообщений без фона
+            bubbleDrawable.fillColor = ColorStateList.valueOf(Color.TRANSPARENT)
+        } else {
+            // Вместо того, чтобы брать ОДИН ЦВЕТ из темы, мы берем наш готовый DRAWABLE
+            val backgroundResId = if (isIncoming && showTail) {
+                R.drawable.nex_last_message_bubble_inbound
+            } else if(isIncoming) {
+                R.drawable.nex_message_bubble_inbound
+            } else if(!isIncoming && showTail){
+                R.drawable.nex_last_message_bubble_outbound
             } else {
-                val backgroundColorAttr =
-                        if (isIncoming) {
-                            im.vector.lib.ui.styles.R.attr.vctr_message_bubble_inbound
-                        } else {
-                            im.vector.lib.ui.styles.R.attr.vctr_message_bubble_outbound
-                        }
-                val backgroundColor = ThemeUtils.getColor(context, backgroundColorAttr)
-                ColorStateList.valueOf(backgroundColor)
+                R.drawable.nex_message_bubble_outbound
             }
+            // И просто устанавливаем его как фон для всего пузыря
+            views.bubbleView.setBackgroundResource(backgroundResId)
         }
+// Эта часть важна, чтобы эффект нажатия (ripple) повторял форму пузыря
         rippleMaskDrawable.shapeAppearanceModel = shapeAppearanceModel
     }
 

@@ -73,7 +73,7 @@
         <item name="colorOnError">@color/palette_white</item>
         <item name="colorSurface">@color/element_system_dark</item>
         <item name="colorOnSurface">?vctr_content_primary</item>
-        <item name="android:colorBackground">@color/element_background_dark</item>
+        <item name="android:colorBackground">@color/nex_background</item>
         <item name="colorOnBackground">?vctr_content_primary</item>
 
         <!--Material type attributes-->

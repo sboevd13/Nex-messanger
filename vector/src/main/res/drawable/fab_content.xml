@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Слой 1: Наш градиент. Он должен быть круглым! -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="45"
+                android:startColor="@color/nex_accent_start"
+                android:endColor="@color/nex_accent_end" />
+            <size
+                android:width="56dp"
+                android:height="56dp" />
+        </shape>
+    </item>
+
+    <!-- Слой 2: Наша иконка поверх -->
+    <item
+        android:drawable="@drawable/ic_new_chat"
+        android:gravity="center"
+        android:width="32dp"
+        android:height="32dp"/>
+
+</layer-list>

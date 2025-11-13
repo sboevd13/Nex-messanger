@@ -62,7 +62,6 @@ class LoginFragment :
         super.onViewCreated(view, savedInstanceState)
 
         setupSubmitButton()
-        setupForgottenPasswordButton()
 
         views.passwordField.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -72,11 +71,11 @@ class LoginFragment :
             return@setOnEditorActionListener false
         }
     }
-
+/*
     private fun setupForgottenPasswordButton() {
         views.forgetPasswordButton.debouncedClicks { forgetPasswordClicked() }
     }
-
+*/
     private fun setupAutoFill(state: LoginViewState) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             when (state.signMode) {
@@ -155,7 +154,7 @@ class LoginFragment :
                 }
         )
 
-        // Handle direct signin first
+    /*    // Handle direct signin first
         if (state.signMode == SignMode.SignInWithMatrixId) {
             views.loginServerIcon.isVisible = false
             views.loginTitle.text = getString(CommonStrings.login_signin_matrix_id_title)
@@ -206,11 +205,11 @@ class LoginFragment :
                 views.loginSocialLoginContainer.isVisible = false
                 views.loginSocialLoginButtons.ssoIdentityProviders = null
             }
-        }
+        }*/
     }
 
     private fun setupButtons(state: LoginViewState) {
-        views.forgetPasswordButton.isVisible = state.signMode == SignMode.SignIn
+        //views.forgetPasswordButton.isVisible = state.signMode == SignMode.SignIn
 
         views.loginSubmit.text = getString(
                 when (state.signMode) {

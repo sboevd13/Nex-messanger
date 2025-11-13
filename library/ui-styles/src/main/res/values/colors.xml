@@ -179,4 +179,40 @@
     <color name="vctr_text_primary_light">#1B1D22</color>
     <color name="vctr_text_primary_dark">#EBEEF2</color>
 
+    <!-- Цвета для Nex -->
+    <color name="background_main_nex">#0F172A</color> <!-- Основной фон -->
+    <color name="background_main">#1a51a3</color> <!-- Основной фон -->
+    <color name="surface_nex">#1E293B</color> <!-- Фон для карточек, полей ввода -->
+    <color name="text_primary_nex">#F1F5F9</color> <!-- Основной белый текст -->
+    <color name="text_secondary_nex">#94A3B8</color> <!-- Вторичный серо-голубой текст/подсказки -->
+    <color name="system_green_nex">#10B981</color> <!-- Системный зеленый -->
+
+    <!-- Цвета для градиента кнопок -->
+    <color name="gradient_start_nex">#1c3d6c</color>
+    <color name="gradient_end_nex">#1a51a3</color>
+
+    <!-- Стандартные цвета Material, которые могут понадобиться -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="nex_accent_start">#1c3d6c</color>
+    <color name="nex_accent_end">#1a51a3</color>
+    <color name="nex_accent_solid">#1a51a3</color> <!-- Сплошной цвет для тем, где градиент невозможен -->
+    <color name="nex_incoming_msg_background">#1E293B</color>
+    <color name="nex_incoming_msg_stroke">#334155</color>
+
+    <color name="nex_background">#0F172A</color>
+    <color name="nex_surface">#1E293B</color>
+
+    <color name="nex_text_primary">#F1F5F9</color>
+    <color name="nex_text_secondary">#94A3B8</color>
+
+    <color name="nex_system_green">#10B981</color>
+    <color name="nex_incoming_bubble_border">#334155</color>
+
 </resources>

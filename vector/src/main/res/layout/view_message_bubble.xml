@@ -97,7 +97,7 @@
             android:layout_marginStart="0dp"
             android:layout_marginEnd="0dp"
             android:addStatesFromChildren="true"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/messageTail"
             app:layout_constraintTop_toTopOf="parent">
 
             <include
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_marginBottom="4dp"
-                android:textColor="?vctr_content_tertiary"
+                android:textColor="@color/palette_vermilion"
                 android:textSize="10sp"
                 app:layout_constraintBottom_toBottomOf="@id/viewStubContainer"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -138,6 +138,34 @@
 
         </im.vector.app.features.home.room.detail.timeline.view.MessageBubbleContentLayout>
     </FrameLayout>
+
+    <ImageView
+        android:id="@+id/messageTailIncoming"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:src="@drawable/nex_message_tail_incoming"
+        android:scaleX="-1"
+        android:layout_gravity="bottom|end"
+        android:layout_alignBottom="@id/bubbleWrapper"
+        android:layout_toStartOf="@id/bubbleWrapper"
+        android:layout_marginEnd="-8dp"
+        android:layout_marginBottom="-1dp"
+        android:visibility="visible"
+        tools:ignore="ContentDescription" />
+
+    <ImageView
+        android:id="@+id/messageTail"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:src="@drawable/nex_message_tail"
+        android:layout_gravity="bottom|end"
+        android:layout_alignBottom="@id/bubbleWrapper"
+        android:layout_toEndOf="@id/bubbleWrapper"
+        android:layout_marginStart="-7dp"
+        android:layout_marginBottom="-1dp"
+        android:visibility="invisible"
+        app:tint="@color/nex_accent_solid"
+        tools:ignore="ContentDescription" />
 
     <im.vector.app.core.ui.views.SendStateImageView
         android:id="@+id/messageSendStateImageView"

@@ -13,10 +13,6 @@ import javax.inject.Inject
 class TimelineLayoutSettingsProvider @Inject constructor(private val vectorPreferences: VectorPreferences) {
 
     fun getLayoutSettings(): TimelineLayoutSettings {
-        return if (vectorPreferences.useMessageBubblesLayout()) {
-            TimelineLayoutSettings.BUBBLE
-        } else {
-            TimelineLayoutSettings.MODERN
-        }
+        return TimelineLayoutSettings.BUBBLE // <-- ВСЕГДА ВОЗВРАЩАЕМ ПУЗЫРИ
     }
 }

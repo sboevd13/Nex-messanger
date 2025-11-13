@@ -39,7 +39,7 @@ class VectorConfiguration @Inject constructor(
     }
 
     fun applyToApplicationContext() {
-        val locale = vectorLocale.applicationLocale
+        /*val locale = vectorLocale.applicationLocale
         val fontScale = fontScalePreferences.getResolvedFontScaleValue()
 
         Locale.setDefault(locale)
@@ -48,7 +48,7 @@ class VectorConfiguration @Inject constructor(
         config.locale = locale
         config.fontScale = fontScale.scale
         @Suppress("DEPRECATION")
-        context.resources.updateConfiguration(config, context.resources.displayMetrics)
+        context.resources.updateConfiguration(config, context.resources.displayMetrics)*/
     }
 
     /**
@@ -57,7 +57,7 @@ class VectorConfiguration @Inject constructor(
      * @param context the context
      * @return the localised context
      */
-    fun getLocalisedContext(context: Context): Context {
+    fun getLocalisedContext(context: Context): Context {/*
         try {
             val locale = vectorLocale.applicationLocale
 
@@ -76,7 +76,7 @@ class VectorConfiguration @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "## getLocalisedContext() failed")
         }
-
+*/
         return context
     }
 

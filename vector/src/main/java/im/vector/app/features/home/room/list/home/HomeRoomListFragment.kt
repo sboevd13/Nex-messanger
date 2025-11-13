@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.airbnb.epoxy.OnModelBuildFinishedListener
 import com.airbnb.mvrx.fragmentViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import im.vector.app.SpaceStateHandler
 import im.vector.app.core.epoxy.LayoutManagerStateRestorer
 import im.vector.app.core.extensions.cleanup
 import im.vector.app.core.platform.StateView
@@ -52,6 +53,7 @@ class HomeRoomListFragment :
     @Inject lateinit var userPreferencesProvider: UserPreferencesProvider
     @Inject lateinit var headersController: HomeRoomsHeadersController
     @Inject lateinit var roomsController: HomeFilteredRoomsController
+    @Inject lateinit var spaceStateHandler: SpaceStateHandler
 
     private val roomListViewModel: HomeRoomListViewModel by fragmentViewModel()
     private lateinit var sharedQuickActionsViewModel: RoomListQuickActionsSharedActionViewModel
@@ -159,6 +161,10 @@ class HomeRoomListFragment :
             roomsController.submitEmptyStateData(emptyState)
         }
 
+        roomListViewModel.onEach(HomeRoomListViewState::spaces) { spacesList ->
+            roomsController.submitSpacesList(spacesList)
+        }
+
         setUpAdapters()
 
         views.roomListView.adapter = concatAdapter
@@ -166,6 +172,9 @@ class HomeRoomListFragment :
         concatAdapter.registerAdapterDataObserver(firstItemObserver)
     }
 
+    override fun onSpaceClicked(space: RoomSummary) {
+        spaceStateHandler.setCurrentSpace(space.roomId)
+    }
     override fun invalidate() = Unit
 
     private fun setUpAdapters() {

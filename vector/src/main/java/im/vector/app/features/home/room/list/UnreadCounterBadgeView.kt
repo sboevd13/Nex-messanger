@@ -36,9 +36,9 @@ class UnreadCounterBadgeView : MaterialTextView {
             } else {
                 visibility = View.VISIBLE
                 val bgRes = if (highlighted) {
-                    R.drawable.bg_unread_highlight
-                } else {
                     R.drawable.bg_unread_notification
+                } else {
+                    R.drawable.bg_unread_highlight
                 }
                 setBackgroundResource(bgRes)
                 view.text = RoomSummaryFormatter.formatUnreadMessagesCounter(count)

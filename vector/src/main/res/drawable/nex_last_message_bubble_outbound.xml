@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <gradient
+        android:startColor="#1c3d6c"
+        android:endColor="#1a51a3"
+        android:angle="45" />
+
+    <!-- Можно оставить закругление как базовое, код его все равно переопределит -->
+    <corners
+        android:topLeftRadius="11dp"
+        android:topRightRadius="5dp"
+        android:bottomRightRadius="11dp"
+        android:bottomLeftRadius="11dp" />
+
+</shape>

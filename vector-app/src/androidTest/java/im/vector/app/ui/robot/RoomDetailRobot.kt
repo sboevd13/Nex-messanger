@@ -144,13 +144,6 @@ class RoomDetailRobot {
         pressBack()
     }
 
-    fun openThreadSummaries() {
-        clickMenu(R.id.menu_timeline_thread_list)
-        withRetry {
-            waitUntilViewVisible(withId(R.id.threadListRecyclerView))
-        }
-    }
-
     fun selectThreadSummariesFilter() {
         clickMenu(R.id.menu_thread_list_filter)
         sleep(1000)

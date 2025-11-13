@@ -14,6 +14,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.cardview.widget.CardView
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.mvrx.activityViewModel
@@ -39,7 +40,10 @@ import im.vector.app.features.call.VectorCallActivity
 import im.vector.app.features.call.dialpad.PstnDialActivity
 import im.vector.app.features.call.webrtc.WebRtcCallManager
 import im.vector.app.features.crypto.verification.self.SelfVerificationBottomSheet
+/*
 import im.vector.app.features.home.room.list.UnreadCounterBadgeView
+
+ */
 import im.vector.app.features.home.room.list.actions.RoomListSharedAction
 import im.vector.app.features.home.room.list.actions.RoomListSharedActionViewModel
 import im.vector.app.features.home.room.list.home.HomeRoomListFragment
@@ -77,7 +81,10 @@ class NewHomeDetailFragment :
     @Inject lateinit var buildMeta: BuildMeta
 
     private val viewModel: HomeDetailViewModel by fragmentViewModel()
+    /*
     private val newHomeDetailViewModel: NewHomeDetailViewModel by fragmentViewModel()
+
+     */
     private val unknownDeviceDetectorSharedViewModel: UnknownDeviceDetectorSharedViewModel by activityViewModel()
     private val serverBackupStatusViewModel: ServerBackupStatusViewModel by activityViewModel()
 
@@ -179,10 +186,12 @@ class NewHomeDetailFragment :
                     currentCallsViewPresenter.updateCall(callManager.getCurrentCall(), callManager.getCalls())
                     invalidateOptionsMenu()
                 }
-
+/*
         newHomeDetailViewModel.onEach { viewState ->
-            refreshUnreadCounterBadge(viewState.spacesNotificationCounterBadgeState)
+            refreshUnreadCounterBadge()
         }
+
+ */
     }
 
     private fun setupObservers() {
@@ -204,17 +213,46 @@ class NewHomeDetailFragment :
         showFABs()
 
         views.newLayoutCreateChatButton.debouncedClicks {
-            newChatBottomSheet.takeIf { !it.isAdded }?.show(requireActivity().supportFragmentManager, NewChatBottomSheet.TAG)
-        }
+            // Убираем параметр 'fab ->' из лямбды, так как debouncedClicks его не предоставляет
 
+            // Вместо этого:
+            // newChatBottomSheet.takeIf { !it.isAdded }?.show(...)
+
+            // Вставляем этот код:
+            // Так как нам нужен anchor view (fab) для PopupMenu, мы просто используем саму кнопку
+            val fab: View = views.newLayoutCreateChatButton
+            val popup = androidx.appcompat.widget.PopupMenu(requireContext(), fab)
+            popup.menuInflater.inflate(R.menu.fab_home_menu, popup.menu)
+
+            popup.setOnMenuItemClickListener { menuItem ->
+                when (menuItem.itemId) {
+                    R.id.action_new_message -> {
+                        // Открываем шторку для создания нового чата, как и раньше
+                        newChatBottomSheet.takeIf { !it.isAdded }?.show(requireActivity().supportFragmentManager, NewChatBottomSheet.TAG)
+                        true
+                    }
+                    R.id.action_create_folder -> {
+                        // Открываем шторку со списком пространств, которую мы раньше вызывали по другой кнопке
+                        sharedActionViewModel.post(HomeActivitySharedAction.AddSpace)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
+/*
         views.newLayoutOpenSpacesButton.debouncedClicks {
             spaceListBottomSheet.takeIf { !it.isAdded }?.show(requireActivity().supportFragmentManager, SpaceListBottomSheet.TAG)
         }
+ */
     }
 
     private fun showFABs() {
         views.newLayoutCreateChatButton.show()
+        /*
         views.newLayoutOpenSpacesButton.show()
+         */
     }
 
     private fun setCurrentSpace(spaceId: String?) {
@@ -388,10 +426,14 @@ class NewHomeDetailFragment :
             avatarRenderer.render(user, views.avatar)
         }
     }
-
-    private fun refreshUnreadCounterBadge(badgeState: UnreadCounterBadgeView.State) {
+/*
+    private fun refreshUnreadCounterBadge() {
+        /*
         views.spacesUnreadCounterBadge.render(badgeState)
+         */
     }
+
+ */
 
     override fun onTapToReturnToCall() {
         callManager.getCurrentCall()?.let { call ->
@@ -422,4 +464,12 @@ class NewHomeDetailFragment :
     companion object {
         private const val HOME_ROOM_LIST_FRAGMENT_TAG = "TAG_HOME_ROOM_LIST"
     }
+}
+
+private fun CardView.show() {
+    this.visibility = View.VISIBLE
+}
+
+private fun CardView.hide() {
+    this.visibility = View.GONE
 }

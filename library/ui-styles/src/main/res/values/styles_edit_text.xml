@@ -1,6 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- =================================================================================== -->
+    <!-- СТИЛИ ДЛЯ БРЕНДА "NEX" -->
+    <!-- =================================================================================== -->
+
+    <!-- Стили для полей ввода (TextInputLayout) -->
+
+    <!-- Форма со скругленными углами -->
+    <style name="ShapeAppearance.Nex.EditText" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <!-- БАЗОВЫЙ стиль для всех полей ввода Nex -->
+    <style name="Widget.Nex.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Nex.EditText</item>
+        <item name="boxBackgroundColor">#1AFFFFFF</item>
+        <item name="hintTextColor">@color/text_secondary_nex</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+    </style>
+
+    <!-- СПЕЦИАЛЬНЫЙ стиль для поля ПАРОЛЯ, наследуется от базового -->
+    <style name="Widget.Nex.TextInputLayout.Password" parent="Widget.Nex.TextInputLayout">
+        <item name="endIconMode">password_toggle</item>
+        <item name="endIconTint">@color/text_secondary_nex</item>
+    </style>
+
+    <!-- Стили для кнопок -->
+
+    <!-- Основная кнопка с градиентом -->
+    <style name="Widget.Nex.Button.Primary" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="android:background">@drawable/bg_button_gradient</item>
+        <item name="android:textColor">@color/text_primary_nex</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">50dp</item>
+        <!-- ВАЖНО: отключает стандартный цвет кнопки, чтобы наш градиент работал -->
+        <item name="backgroundTint">@null</item>
+    </style>
+
+    <!-- =================================================================================== -->
+    <!-- ОРИГИНАЛЬНЫЕ СТИЛИ ELEMENT (Оставляем их, чтобы не сломать другие экраны) -->
+    <!-- =================================================================================== -->
+
     <style name="Widget.Vector.EditText.Composer" parent="Widget.AppCompat.EditText">
         <item name="android:background">@android:color/transparent</item>
         <item name="android:inputType">textCapSentences|textMultiLine</item>

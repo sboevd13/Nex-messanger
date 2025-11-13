@@ -18,7 +18,8 @@
     <item
         android:id="@+id/invite"
         android:title="@string/action_invite"
-        app:showAsAction="never" />
+        app:showAsAction="never"
+        tools:visible="false"/>
 
     <!-- We always want to show this item as an icon -->
     <item
@@ -48,7 +49,7 @@
         app:actionLayout="@layout/view_thread_notification_badge"
         app:iconTint="?colorPrimary"
         app:showAsAction="always"
-        tools:visible="true" />
+        tools:visible="false" />
 
     <item
         android:id="@+id/join_conference"

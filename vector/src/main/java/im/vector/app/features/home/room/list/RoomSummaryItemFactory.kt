@@ -29,6 +29,7 @@ import org.matrix.android.sdk.api.extensions.orFalse
 import org.matrix.android.sdk.api.session.room.members.ChangeMembershipState
 import org.matrix.android.sdk.api.session.room.model.Membership
 import org.matrix.android.sdk.api.session.room.model.RoomSummary
+import org.matrix.android.sdk.api.session.room.model.RoomType
 import org.matrix.android.sdk.api.session.room.model.SpaceChildInfo
 import org.matrix.android.sdk.api.util.toMatrixItem
 import javax.inject.Inject
@@ -51,6 +52,50 @@ class RoomSummaryItemFactory @Inject constructor(
             listener: RoomListListener?,
             singleLineLastEvent: Boolean = false
     ): VectorEpoxyModel<*> {
+
+        if (roomSummary.roomType == RoomType.SPACE) {
+            // ЭТО ПАПКА
+            var latestFormattedEvent: CharSequence
+            var latestEventTime = ""
+
+            val latestEvent = roomSummary.latestPreviewableEvent
+            if (latestEvent != null) {
+                // Форматируем время
+                latestEventTime = dateFormatter.format(latestEvent.root.originServerTs, DateFormatKind.ROOM_LIST)
+
+                // --- НАЧАЛО ИЗМЕНЕНИЙ ---
+                // 1. Получаем имя чата, которое мы "спрятали" в поле topic
+                val roomName = roomSummary.topic
+
+                // 3. Форматируем ТОЛЬКО текст сообщения, без имени отправителя
+                val messageContent = displayableEventFormatter.format(latestEvent, false, true)
+
+                // 4. Собираем финальную строку
+                latestFormattedEvent = "$roomName: $messageContent"
+                // --- КОНЕЦ ИЗМЕНЕНИЙ ---
+            } else {
+                latestFormattedEvent = ""
+            }
+
+
+            // Вызываем ту же "под-фабрику", что и для чатов, но передаем ей наши данные
+            return createRoomSummaryItem(
+                    roomSummary = roomSummary,
+                    displayMode = displayMode,
+                    subtitle = "",
+                    latestEventTime = latestEventTime,
+                    typingMessage = "",
+                    latestFormattedEvent = latestFormattedEvent,
+                    showHighlighted = roomSummary.highlightCount > 0,
+                    showSelected = selectedRoomIds.contains(roomSummary.roomId),
+                    unreadCount = roomSummary.notificationCount,
+                    singleLineLastEvent = singleLineLastEvent,
+                    onClick = listener?.let { it::onSpaceClicked },
+                    onLongClick = null
+            )
+            // --- КОНЕЦ ИЗМЕНЕНИЙ ---
+        }
+
         return when (roomSummary.membership) {
             Membership.INVITE -> {
                 val changeMembershipState = roomChangeMembershipStates[roomSummary.roomId] ?: ChangeMembershipState.Unknown

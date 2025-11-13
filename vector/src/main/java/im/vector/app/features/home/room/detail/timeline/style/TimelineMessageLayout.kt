@@ -35,6 +35,7 @@ sealed interface TimelineMessageLayout : Parcelable {
             val addTopMargin: Boolean = false,
             val isIncoming: Boolean,
             val isPseudoBubble: Boolean,
+            val showTail: Boolean,
             val cornersRadius: CornersRadius,
             val timestampInsideMessage: Boolean,
             val addMessageOverlay: Boolean,

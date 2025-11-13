@@ -17,4 +17,5 @@ interface RoomListListener {
     fun onAcceptRoomInvitation(room: RoomSummary)
     fun onJoinSuggestedRoom(room: SpaceChildInfo)
     fun onSuggestedRoomClicked(room: SpaceChildInfo)
+    fun onSpaceClicked(space: RoomSummary) { /* default implementation */ }
 }

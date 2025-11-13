@@ -105,20 +105,21 @@ class FtueAuthVariant(
         val loginConfig = activity.intent.getParcelableExtraCompat<LoginConfig?>(OnboardingActivity.EXTRA_CONFIG)
         if (isFirstCreation) {
             onboardingViewModel.handle(OnboardingAction.InitWith(loginConfig))
+            // Так как у нас один сервер, сразу запускаем для него получение данных.
+            onboardingViewModel.handle(
+                    OnboardingAction.HomeServerChange.SelectHomeServer(onboardingViewModel.getDefaultHomeserverUrl())
+            )
         }
     }
 
     private fun addFirstFragment() {
-        val splashFragment = when (vectorFeatures.isOnboardingSplashCarouselEnabled()) {
-            true -> FtueAuthSplashCarouselFragment::class.java
-            else -> FtueAuthSplashFragment::class.java
-        }
-        activity.addFragment(views.loginFragmentContainer, splashFragment)
+        // Сразу добавляем фрагмент логина как первый экран.
+        activity.addFragment(views.loginFragmentContainer, FtueAuthLoginFragment::class.java)
     }
 
     private fun updateWithState(viewState: OnboardingViewState) {
         isForceLoginFallbackEnabled = viewState.isForceLoginFallbackEnabled
-        views.loginLoading.isVisible = viewState.isLoading
+        //views.loginLoading.isVisible = viewState.isLoading
     }
 
     override fun setIsLoading(isLoading: Boolean) = Unit
@@ -133,8 +134,8 @@ class FtueAuthVariant(
                         .show()
                 Unit
             }
-            is OnboardingViewEvents.OpenServerSelection ->
-                activity.addFragmentToBackstack(views.loginFragmentContainer,
+            is OnboardingViewEvents.OpenServerSelection -> Unit
+                /*activity.addFragmentToBackstack(views.loginFragmentContainer,
                         FtueAuthServerSelectionFragment::class.java,
                         option = { ft ->
                             if (vectorFeatures.isOnboardingUseCaseEnabled()) {
@@ -147,15 +148,15 @@ class FtueAuthVariant(
                                 // No transition here now actually
                                 // findViewById<View?>(R.id.loginSplashSubmit)?.let { ft.addSharedElement(it, ViewCompat.getTransitionName(it) ?: "") }
                             }
-                        })
+                        })*/
             is OnboardingViewEvents.OnServerSelectionDone -> onServerSelectionDone(viewEvents)
             is OnboardingViewEvents.OnSignModeSelected -> onSignModeSelected(viewEvents)
-            is OnboardingViewEvents.OnLoginFlowRetrieved ->
-                activity.addFragmentToBackstack(
+            is OnboardingViewEvents.OnLoginFlowRetrieved -> Unit
+                /*activity.addFragmentToBackstack(
                         views.loginFragmentContainer,
                         FtueAuthSignUpSignInSelectionFragment::class.java,
                         option = commonOption
-                )
+                )*/
             is OnboardingViewEvents.OnWebLoginError -> onWebLoginError(viewEvents)
             is OnboardingViewEvents.OnForgetPasswordClicked ->
                 when {

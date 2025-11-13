@@ -706,9 +706,14 @@ class NoticeEventFormatter @Inject constructor(
                         }
                     }
                     event.stateKey == currentUserId ->
-                        eventContent.safeReason?.let { reason ->
-                            sp.getString(CommonStrings.notice_room_invite_you_with_reason, senderDisplayName, reason)
-                        } ?: sp.getString(CommonStrings.notice_room_invite_you, senderDisplayName)
+                        if (!isDm) {
+                            eventContent.safeReason?.let { reason ->
+                                sp.getString(CommonStrings.notice_room_invite_you_with_reason, senderDisplayName, reason)
+                            } ?: sp.getString(CommonStrings.notice_room_invite_you, senderDisplayName)
+                        } else {
+                            // В личных чатах не показывать это сообщение
+                            null
+                        }
                     event.stateKey.isNullOrEmpty() ->
                         if (event.isSentByCurrentUser()) {
                             eventContent.safeReason?.let { reason ->

@@ -303,7 +303,7 @@ class MergedHeaderItemFactory @Inject constructor(
             val roomPowerLevels = activeSessionHolder.getSafeActiveSession()?.getRoom(event.roomId)?.getRoomPowerLevels()
             val currentUserId = activeSessionHolder.getSafeActiveSession()?.myUserId ?: ""
             val attributes = MergedRoomCreationItem.Attributes(
-                    isCollapsed = isCollapsed,
+                    isCollapsed = false,
                     mergeData = mergedData,
                     avatarRenderer = avatarRenderer,
                     onCollapsedStateChanged = {

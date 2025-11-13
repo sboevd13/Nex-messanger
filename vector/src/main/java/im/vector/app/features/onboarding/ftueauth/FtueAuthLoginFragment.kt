@@ -20,26 +20,19 @@ import androidx.lifecycle.lifecycleScope
 import com.airbnb.mvrx.withState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
-import im.vector.app.R
 import im.vector.app.core.extensions.hideKeyboard
 import im.vector.app.core.extensions.hidePassword
-import im.vector.app.core.extensions.toReducedUrl
 import im.vector.app.databinding.FragmentLoginBinding
 import im.vector.app.features.login.LoginMode
-import im.vector.app.features.login.SSORedirectRouterActivity
 import im.vector.app.features.login.ServerType
 import im.vector.app.features.login.SignMode
-import im.vector.app.features.login.SocialLoginButtonsView.Mode
-import im.vector.app.features.login.render
 import im.vector.app.features.onboarding.OnboardingAction
-import im.vector.app.features.onboarding.OnboardingViewEvents
 import im.vector.app.features.onboarding.OnboardingViewState
 import im.vector.lib.strings.CommonStrings
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import org.matrix.android.sdk.api.auth.SSOAction
 import org.matrix.android.sdk.api.failure.isInvalidPassword
 import org.matrix.android.sdk.api.failure.isInvalidUsername
 import org.matrix.android.sdk.api.failure.isLoginEmailUnknown
@@ -48,22 +41,11 @@ import org.matrix.android.sdk.api.failure.isUsernameInUse
 import org.matrix.android.sdk.api.failure.isWeakPassword
 import reactivecircus.flowbinding.android.widget.textChanges
 
-/**
- * In this screen:
- * In signin mode:
- * - the user is asked for login (or email) and password to sign in to a homeserver.
- * - He also can reset his password
- * In signup mode:
- * - the user is asked for login and password
- */
 @AndroidEntryPoint
 class FtueAuthLoginFragment :
         AbstractSSOFtueAuthFragment<FragmentLoginBinding>() {
 
     private var isSignupMode = false
-
-    // Temporary patch for https://github.com/element-hq/riotX-android/issues/1410,
-    // waiting for https://github.com/matrix-org/synapse/issues/7576
     private var isNumericOnlyUserIdForbidden = false
 
     override fun getBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentLoginBinding {
@@ -73,8 +55,15 @@ class FtueAuthLoginFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Начальное состояние: показываем загрузку, скрываем контент
+        views.loginContentGroup.isVisible = false
+        views.loginProgressBar.isVisible = true
+
         setupSubmitButton()
-        setupForgottenPasswordButton()
+
+        views.loginCreateAccount.setOnClickListener {
+            viewModel.handle(OnboardingAction.UpdateSignMode(SignMode.SignUp))
+        }
 
         views.passwordField.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -85,14 +74,41 @@ class FtueAuthLoginFragment :
         }
     }
 
-    private fun setupForgottenPasswordButton() {
-        views.forgetPasswordButton.setOnClickListener { forgetPasswordClicked() }
+    override fun updateWithState(state: OnboardingViewState) {
+        // Проверяем, готовы ли данные с сервера
+        val isServerDataReady = state.selectedHomeserver.userFacingUrl != null &&
+                state.selectedHomeserver.preferredLoginMode != LoginMode.Unknown
+
+        // Управляем видимостью загрузчика и контента
+        views.loginProgressBar.isVisible = !isServerDataReady || state.isLoading
+        views.loginContentGroup.isVisible = isServerDataReady && !state.isLoading
+
+        // Если данные не готовы, ничего не делаем дальше
+        if (!isServerDataReady) {
+            return
+        }
+
+        // Устанавливаем режим входа по умолчанию (SignIn), если он еще не выбран
+        if (state.signMode == SignMode.Unknown) {
+            viewModel.handle(OnboardingAction.UpdateSignMode(SignMode.SignIn))
+        }
+
+        isSignupMode = state.signMode == SignMode.SignUp
+        isNumericOnlyUserIdForbidden = state.serverType == ServerType.MatrixOrg
+
+        setupAutoFill(state)
+        setupButtons(state)
+
+        if (state.isLoading) {
+            // Ensure password is hidden
+            views.passwordField.hidePassword()
+        }
     }
 
     private fun setupAutoFill(state: OnboardingViewState) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             when (state.signMode) {
-                SignMode.Unknown -> error("developer error")
+                SignMode.Unknown -> return // Еще не готово
                 SignMode.SignUp -> {
                     views.loginField.setAutofillHints(HintConstants.AUTOFILL_HINT_NEW_USERNAME)
                     views.passwordField.setAutofillHints(HintConstants.AUTOFILL_HINT_NEW_PASSWORD)
@@ -106,11 +122,15 @@ class FtueAuthLoginFragment :
         }
     }
 
-    private fun ssoMode(state: OnboardingViewState) = when (state.signMode) {
-        SignMode.Unknown -> error("developer error")
-        SignMode.SignUp -> Mode.MODE_SIGN_UP
-        SignMode.SignIn,
-        SignMode.SignInWithMatrixId -> Mode.MODE_SIGN_IN
+    private fun setupButtons(state: OnboardingViewState) {
+        views.loginSubmit.text = getString(
+                when (state.signMode) {
+                    SignMode.Unknown -> return // Еще не готово
+                    SignMode.SignUp -> CommonStrings.login_signup_submit
+                    SignMode.SignIn,
+                    SignMode.SignInWithMatrixId -> CommonStrings.login_signin
+                }
+        )
     }
 
     private fun submit() {
@@ -120,15 +140,11 @@ class FtueAuthLoginFragment :
             val login = views.loginField.text.toString()
             val password = views.passwordField.text.toString()
 
-            // This can be called by the IME action, so deal with empty cases
             var error = 0
             if (login.isEmpty()) {
                 views.loginFieldTil.error = getString(
-                        if (isSignupMode) {
-                            CommonStrings.error_empty_field_choose_user_name
-                        } else {
-                            CommonStrings.error_empty_field_enter_user_name
-                        }
+                        if (isSignupMode) CommonStrings.error_empty_field_choose_user_name
+                        else CommonStrings.error_empty_field_enter_user_name
                 )
                 error++
             }
@@ -138,11 +154,8 @@ class FtueAuthLoginFragment :
             }
             if (password.isEmpty()) {
                 views.passwordFieldTil.error = getString(
-                        if (isSignupMode) {
-                            CommonStrings.error_empty_field_choose_password
-                        } else {
-                            CommonStrings.error_empty_field_your_password
-                        }
+                        if (isSignupMode) CommonStrings.error_empty_field_choose_password
+                        else CommonStrings.error_empty_field_your_password
                 )
                 error++
             }
@@ -160,83 +173,6 @@ class FtueAuthLoginFragment :
         views.passwordFieldTil.error = null
     }
 
-    private fun setupUi(state: OnboardingViewState) {
-        views.loginFieldTil.hint = getString(
-                when (state.signMode) {
-                    SignMode.Unknown -> error("developer error")
-                    SignMode.SignUp -> CommonStrings.login_signup_username_hint
-                    SignMode.SignIn -> CommonStrings.login_signin_username_hint
-                    SignMode.SignInWithMatrixId -> CommonStrings.login_signin_matrix_id_hint
-                }
-        )
-
-        // Handle direct signin first
-        if (state.signMode == SignMode.SignInWithMatrixId) {
-            views.loginServerIcon.isVisible = false
-            views.loginTitle.text = getString(CommonStrings.login_signin_matrix_id_title)
-            views.loginNotice.text = getString(CommonStrings.login_signin_matrix_id_notice)
-            views.loginPasswordNotice.isVisible = true
-        } else {
-            val resId = when (state.signMode) {
-                SignMode.Unknown -> error("developer error")
-                SignMode.SignUp -> CommonStrings.login_signup_to
-                SignMode.SignIn -> CommonStrings.login_connect_to
-                SignMode.SignInWithMatrixId -> CommonStrings.login_connect_to
-            }
-
-            when (state.serverType) {
-                ServerType.MatrixOrg -> {
-                    views.loginServerIcon.isVisible = true
-                    views.loginServerIcon.setImageResource(R.drawable.ic_logo_matrix_org)
-                    views.loginTitle.text = getString(resId, state.selectedHomeserver.userFacingUrl.toReducedUrl())
-                    views.loginNotice.text = getString(CommonStrings.login_server_matrix_org_text)
-                }
-                ServerType.EMS -> {
-                    views.loginServerIcon.isVisible = true
-                    views.loginServerIcon.setImageResource(R.drawable.ic_logo_element_matrix_services)
-                    views.loginTitle.text = getString(resId, "Element Matrix Services")
-                    views.loginNotice.text = getString(CommonStrings.login_server_modular_text)
-                }
-                ServerType.Other -> {
-                    views.loginServerIcon.isVisible = false
-                    views.loginTitle.text = getString(resId, state.selectedHomeserver.userFacingUrl.toReducedUrl())
-                    views.loginNotice.text = getString(CommonStrings.login_server_other_text)
-                }
-                ServerType.Unknown -> Unit /* Should not happen */
-            }
-            views.loginPasswordNotice.isVisible = false
-
-            if (state.selectedHomeserver.preferredLoginMode is LoginMode.SsoAndPassword) {
-                views.loginSocialLoginContainer.isVisible = true
-                views.loginSocialLoginButtons.render(state.selectedHomeserver.preferredLoginMode, ssoMode(state)) { provider ->
-                    viewModel.fetchSsoUrl(
-                            redirectUrl = SSORedirectRouterActivity.VECTOR_REDIRECT_URL,
-                            deviceId = state.deviceId,
-                            provider = provider,
-                            action = if (state.signMode == SignMode.SignUp) SSOAction.REGISTER else SSOAction.LOGIN
-                    )
-                            ?.let { openInCustomTab(it) }
-                }
-            } else {
-                views.loginSocialLoginContainer.isVisible = false
-                views.loginSocialLoginButtons.ssoIdentityProviders = null
-            }
-        }
-    }
-
-    private fun setupButtons(state: OnboardingViewState) {
-        views.forgetPasswordButton.isVisible = state.signMode == SignMode.SignIn
-
-        views.loginSubmit.text = getString(
-                when (state.signMode) {
-                    SignMode.Unknown -> error("developer error")
-                    SignMode.SignUp -> CommonStrings.login_signup_submit
-                    SignMode.SignIn,
-                    SignMode.SignInWithMatrixId -> CommonStrings.login_signin
-                }
-        )
-    }
-
     private fun setupSubmitButton() {
         views.loginSubmit.setOnClickListener { submit() }
         combine(
@@ -251,10 +187,6 @@ class FtueAuthLoginFragment :
                     views.loginSubmit.isEnabled = it
                 }
                 .launchIn(viewLifecycleOwner.lifecycleScope)
-    }
-
-    private fun forgetPasswordClicked() {
-        viewModel.handle(OnboardingAction.PostViewEvent(OnboardingViewEvents.OnForgetPasswordClicked))
     }
 
     override fun resetViewModel() {
@@ -287,20 +219,6 @@ class FtueAuthLoginFragment :
             else -> {
                 super.onError(throwable)
             }
-        }
-    }
-
-    override fun updateWithState(state: OnboardingViewState) {
-        isSignupMode = state.signMode == SignMode.SignUp
-        isNumericOnlyUserIdForbidden = state.serverType == ServerType.MatrixOrg
-
-        setupUi(state)
-        setupAutoFill(state)
-        setupButtons(state)
-
-        if (state.isLoading) {
-            // Ensure password is hidden
-            views.passwordField.hidePassword()
         }
     }
 
