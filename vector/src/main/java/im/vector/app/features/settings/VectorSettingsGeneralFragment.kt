@@ -97,9 +97,12 @@ class VectorSettingsGeneralFragment :
     private val mManage3pidsPreference by lazy {
         findPreference<VectorPreference>(VectorPreferences.SETTINGS_EMAILS_AND_PHONE_NUMBERS_PREFERENCE_KEY)!!
     }
+    /*
     private val mIdentityServerPreference by lazy {
         findPreference<VectorPreference>(VectorPreferences.SETTINGS_IDENTITY_SERVER_PREFERENCE_KEY)!!
     }
+
+     */
     private val mExternalAccountManagementPreference by lazy {
         findPreference<VectorPreference>(VectorPreferences.SETTINGS_EXTERNAL_ACCOUNT_MANAGEMENT_KEY)!!
     }
@@ -118,11 +121,11 @@ class VectorSettingsGeneralFragment :
 
     private val integrationServiceListener = object : IntegrationManagerService.Listener {
         override fun onConfigurationChanged(configs: List<IntegrationManagerConfig>) {
-            refreshIntegrationManagerSettings()
+            //refreshIntegrationManagerSettings()
         }
 
         override fun onIsEnabledChanged(enabled: Boolean) {
-            refreshIntegrationManagerSettings()
+            //refreshIntegrationManagerSettings()
         }
     }
 
@@ -211,7 +214,7 @@ class VectorSettingsGeneralFragment :
         val discoveryPreference = findPreference<VectorPreference>(VectorPreferences.SETTINGS_DISCOVERY_PREFERENCE_KEY)!!
         discoveryPreference.onPreferenceClickListener = openDiscoveryScreenPreferenceClickListener
 
-        mIdentityServerPreference.onPreferenceClickListener = openDiscoveryScreenPreferenceClickListener
+        //mIdentityServerPreference.onPreferenceClickListener = openDiscoveryScreenPreferenceClickListener
 
         // External account management URL for delegated OIDC auth
         // Hide the preference if no URL is given by server
@@ -238,9 +241,10 @@ class VectorSettingsGeneralFragment :
                 .summary = session.myUserId
 
         // homeserver
+        /*
         findPreference<VectorPreference>(VectorPreferences.SETTINGS_HOME_SERVER_PREFERENCE_KEY)!!
                 .summary = session.sessionParams.homeServerUrl
-
+*/
         // Contacts
         setContactsPreferences()
 
@@ -261,27 +265,6 @@ class VectorSettingsGeneralFragment :
                 displayLoadingView()
                 MainActivity.restartApp(requireActivity(), MainActivityArgs(clearCache = true))
                 false
-            }
-        }
-
-        (findPreference(VectorPreferences.SETTINGS_ALLOW_INTEGRATIONS_KEY) as? VectorSwitchPreference)?.let {
-            it.onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
-                // Disable it while updating the state, will be re-enabled by the account data listener.
-                it.isEnabled = false
-                lifecycleScope.launch {
-                    try {
-                        session.integrationManagerService().setIntegrationEnabled(newValue as Boolean)
-                    } catch (failure: Throwable) {
-                        Timber.e(failure, "Failed to update integration manager state")
-                        activity?.let { activity ->
-                            Toast.makeText(activity, errorFormatter.toHumanReadable(failure), Toast.LENGTH_SHORT).show()
-                        }
-                        // Restore the previous state
-                        it.isChecked = !it.isChecked
-                        it.isEnabled = true
-                    }
-                }
-                true
             }
         }
 
@@ -330,8 +313,8 @@ class VectorSettingsGeneralFragment :
     override fun onResume() {
         super.onResume()
         // Refresh identity server summary
-        mIdentityServerPreference.summary = session.identityService().getCurrentIdentityServerUrl() ?: getString(CommonStrings.identity_server_not_defined)
-        refreshIntegrationManagerSettings()
+        //mIdentityServerPreference.summary = session.identityService().getCurrentIdentityServerUrl() ?: getString(CommonStrings.identity_server_not_defined)
+        //refreshIntegrationManagerSettings()
         session.integrationManagerService().addListener(integrationServiceListener)
     }
 
@@ -339,7 +322,7 @@ class VectorSettingsGeneralFragment :
         super.onPause()
         session.integrationManagerService().removeListener(integrationServiceListener)
     }
-
+/*
     private fun refreshIntegrationManagerSettings() {
         val integrationAllowed = session.integrationManagerService().isIntegrationEnabled()
         (findPreference<SwitchPreference>(VectorPreferences.SETTINGS_ALLOW_INTEGRATIONS_KEY))!!.let {
@@ -357,7 +340,7 @@ class VectorSettingsGeneralFragment :
                 it.isVisible = false
             }
         }
-    }
+    }*/
 
     override fun onImageReady(uri: Uri?) {
         if (uri != null) {

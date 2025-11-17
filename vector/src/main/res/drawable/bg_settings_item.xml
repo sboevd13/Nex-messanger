@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Состояние: верхний элемент в группе -->
+    <item android:state_first="true" android:state_middle="false" android:state_last="false">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_nex"/>
+            <corners android:topLeftRadius="12dp" android:topRightRadius="12dp" />
+        </shape>
+    </item>
+    <!-- Состояние: нижний элемент в группе -->
+    <item android:state_first="false" android:state_middle="false" android:state_last="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_nex"/>
+            <corners android:bottomLeftRadius="12dp" android:bottomRightRadius="12dp" />
+        </shape>
+    </item>
+    <!-- Состояние: единственный элемент в группе -->
+    <item android:state_first="true" android:state_middle="false" android:state_last="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_nex"/>
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <!-- Состояние: средний элемент в группе -->
+    <item android:state_first="false" android:state_middle="true" android:state_last="false">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_nex"/>
+        </shape>
+    </item>
+    <!-- По умолчанию (если что-то пойдет не так) -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_nex"/>
+        </shape>
+    </item>
+</selector>

@@ -78,6 +78,7 @@ import im.vector.app.features.roomprofile.polls.detail.ui.RoomPollDetailViewMode
 import im.vector.app.features.roomprofile.settings.RoomSettingsViewModel
 import im.vector.app.features.roomprofile.settings.joinrule.advanced.RoomJoinRuleChooseRestrictedViewModel
 import im.vector.app.features.roomprofile.uploads.RoomUploadsViewModel
+import im.vector.app.features.settings.VectorSettingsRootViewModel
 import im.vector.app.features.settings.account.deactivation.DeactivateAccountViewModel
 import im.vector.app.features.settings.crosssigning.CrossSigningSettingsViewModel
 import im.vector.app.features.settings.devices.DeviceVerificationInfoBottomSheetViewModel
@@ -132,6 +133,12 @@ interface MavericksViewModelModule {
     @IntoMap
     @MavericksViewModelKey(RoomListViewModel::class)
     fun roomListViewModelFactory(factory: RoomListViewModel.Factory): MavericksAssistedViewModelFactory<*, *>
+
+    @Binds
+    @IntoMap
+    @MavericksViewModelKey(VectorSettingsRootViewModel::class)
+    fun settingsViewModelFactory(factory: VectorSettingsRootViewModel.Factory): MavericksAssistedViewModelFactory<*, *>
+
 
     @Binds
     @IntoMap

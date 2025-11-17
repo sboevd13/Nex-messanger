@@ -1746,7 +1746,8 @@
 
     <!-- Settings -->
     <string name="settings_general_title">General</string>
-    <string name="settings_preferences">Preferences</string>
+    <string name="settings_account">OverGeneral</string>
+    <string name="settings_preferences">Chat and Media</string>
     <string name="settings_security_and_privacy">Security &amp; Privacy</string>
     <string name="settings_push_rules">Push Rules</string>
     <string name="settings_push_rules_no_rules">No push rules defined</string>

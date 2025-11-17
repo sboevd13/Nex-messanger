@@ -483,10 +483,11 @@ class VectorPreferences @Inject constructor(
     /**
      * Show all rooms in room directory.
      */
+/*
     fun showAllPublicRooms(): Boolean {
         return defaultPrefs.getBoolean(SETTINGS_ROOM_DIRECTORY_SHOW_ALL_PUBLIC_ROOMS, false)
     }
-
+*/
     /**
      * Tells which compression level to use by default.
      *
@@ -920,9 +921,12 @@ class VectorPreferences @Inject constructor(
      *
      * @return true to show timeline message in bubble.
      */
+    /*
     fun useMessageBubblesLayout(): Boolean {
         return defaultPrefs.getBoolean(SETTINGS_INTERFACE_BUBBLE_KEY, getDefault(im.vector.app.config.R.bool.settings_interface_bubble_default))
     }
+
+     */
 
     /**
      * Tells if user should always appear offline or not.
@@ -1003,11 +1007,11 @@ class VectorPreferences @Inject constructor(
     fun useGracePeriod(): Boolean {
         return defaultPrefs.getBoolean(SETTINGS_SECURITY_USE_GRACE_PERIOD_FLAG, true)
     }
-
+/*
     fun chatEffectsEnabled(): Boolean {
         return defaultPrefs.getBoolean(SETTINGS_ENABLE_CHAT_EFFECTS, true)
     }
-
+*/
     fun directShareEnabled(): Boolean {
         return defaultPrefs.getBoolean(SETTINGS_ENABLE_DIRECT_SHARE, true)
     }

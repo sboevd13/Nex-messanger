@@ -916,11 +916,6 @@ class TimelineViewModel @AssistedInject constructor(
                     visibleEventsSource.post(RoomDetailAction.TimelineEventTurnsVisible(event))
                 }
             }
-
-            // handle chat effects here
-            if (vectorPreferences.chatEffectsEnabled()) {
-                chatEffectManager.checkForEffect(action.event)
-            }
         }
     }
 

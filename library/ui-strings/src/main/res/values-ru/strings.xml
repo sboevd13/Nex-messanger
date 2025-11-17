@@ -924,7 +924,7 @@
     <string name="settings_other_third_party_notices">Другие уведомления третьих лиц</string>
     <string name="navigate_to_room_when_already_in_the_room">Вы уже просмотрели эту комнату!</string>
     <string name="settings_general_title">Общее</string>
-    <string name="settings_preferences">Предпочтения</string>
+    <string name="settings_preferences">Чат и медиа</string>
     <string name="settings_security_and_privacy">Безопасность</string>
     <string name="settings_push_rules">Правила push-уведомлений</string>
     <string name="push_gateway_item_app_id">ID приложения:</string>

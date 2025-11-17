@@ -79,12 +79,6 @@
     <im.vector.app.core.preference.VectorPreferenceCategory android:title="@string/settings_category_timeline">
 
         <im.vector.app.core.preference.VectorSwitchPreference
-            android:defaultValue="@bool/settings_interface_bubble_default"
-            android:key="SETTINGS_INTERFACE_BUBBLE_KEY"
-            android:title="@string/message_bubbles"
-            app:isPreferenceVisible="@bool/settings_interface_bubble_visible" />
-
-        <im.vector.app.core.preference.VectorSwitchPreference
             android:defaultValue="@bool/settings_timeline_show_live_sender_info_default"
             app:isPreferenceVisible="@bool/settings_timeline_show_live_sender_info_visible"
             android:key="SETTINGS_TIMELINE_SHOW_LIVE_SENDER_INFO"
@@ -129,12 +123,6 @@
             android:key="SETTINGS_SHOW_AVATAR_DISPLAY_NAME_CHANGES_MESSAGES_KEY"
             android:summary="@string/settings_show_avatar_display_name_changes_messages_summary"
             android:title="@string/settings_show_avatar_display_name_changes_messages" />
-
-        <im.vector.app.core.preference.VectorSwitchPreference
-            android:defaultValue="true"
-            android:key="SETTINGS_ENABLE_CHAT_EFFECTS"
-            android:summary="@string/settings_chat_effects_description"
-            android:title="@string/settings_chat_effects_title" />
 
         <im.vector.app.core.preference.VectorSwitchPreference
             android:defaultValue="false"
@@ -225,12 +213,5 @@
 
     </im.vector.app.core.preference.VectorPreferenceCategory>
 
-    <im.vector.app.core.preference.VectorPreferenceCategory android:title="@string/settings_category_room_directory">
 
-        <im.vector.app.core.preference.VectorSwitchPreference
-            android:key="SETTINGS_ROOM_DIRECTORY_SHOW_ALL_PUBLIC_ROOMS"
-            android:summary="@string/settings_room_directory_show_all_rooms_summary"
-            android:title="@string/settings_room_directory_show_all_rooms" />
-
-    </im.vector.app.core.preference.VectorPreferenceCategory>
 </androidx.preference.PreferenceScreen>
