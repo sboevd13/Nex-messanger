@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -115,6 +116,15 @@ class HomeRoomListViewModel @AssistedInject constructor(
             sortOrder = RoomSortOrder.ACTIVITY // Самые свежие вверху
     )
 
+    private val orphanRoomsFlow: Flow<List<RoomSummary>> = session.flow().liveRoomSummaries(
+            roomSummaryQueryParams {
+                memberships = listOf(Membership.JOIN)
+                // Ключевой фильтр: ТОЛЬКО чаты, не принадлежащие ни одному пространству (папке)
+                spaceFilter = SpaceFilter.OrphanRooms
+            },
+            sortOrder = RoomSortOrder.ACTIVITY
+    )
+
     init {
         observeOrderPreferences()
         observeInvites()
@@ -122,6 +132,7 @@ class HomeRoomListViewModel @AssistedInject constructor(
         observeFilterTabs()
         observeSpaceChanges()
         observeSpaces()
+        observeUnifiedList()
     }
 
     private fun observeSpaces() {
@@ -186,6 +197,81 @@ class HomeRoomListViewModel @AssistedInject constructor(
                 }
                 .launchIn(viewModelScope)
     }
+
+    private fun observeUnifiedList() {
+        spaceStateHandler.getSelectedSpaceFlow()
+                .onStart { emit(spaceStateHandler.getCurrentSpace().toOption()) }
+                .distinctUntilChanged()
+                .flatMapLatest { selectedSpaceOption ->
+                    // Если мы находимся внутри какой-то папки, наша логика не нужна.
+                    // Возвращаем поток, который установит unifiedRoomList в null, чтобы активировался PagedList.
+                    if (selectedSpaceOption.getOrNull() != null) {
+                        // ИЗМЕНЕНИЕ 1: Возвращаем поток, который эмитит null
+                        return@flatMapLatest flow<List<RoomSummary>?> { emit(null) }
+                    }
+
+                    // --- Логика для главного экрана ("All chats") ---
+
+                    val rootSpacesFlow = combine(
+                            session.spaceService().getSpaceSummariesLive(spaceSummaryQueryParams { memberships = listOf(Membership.JOIN) }).asFlow(),
+                            session.accountDataService()
+                                    .getLiveRoomAccountDataEvents(setOf(RoomAccountDataTypes.EVENT_TYPE_SPACE_ORDER))
+                                    .asFlow()
+                    ) { spaces, _ ->
+                        val rootSpaces = spaces.filter { it.flattenParentIds.isEmpty() }
+                        val orders = rootSpaces.associate {
+                            it.roomId to session.getRoom(it.roomId)
+                                    ?.roomAccountDataService()
+                                    ?.getAccountDataEvent(RoomAccountDataTypes.EVENT_TYPE_SPACE_ORDER)
+                                    ?.content.toModel<SpaceOrderContent>()
+                                    ?.safeOrder()
+                        }
+                        rootSpaces.sortedWith(TopLevelSpaceComparator(orders))
+                    }
+
+                    val enrichedSpacesFlow = combine(rootSpacesFlow, allRoomsFlow) { rootSpaces, allRooms ->
+                        rootSpaces.map { space ->
+                            val roomsInSpace = allRooms.filter { it.flattenParentIds.contains(space.roomId) }
+                            val latestRoomInSpace = roomsInSpace.firstOrNull()
+
+                            if (latestRoomInSpace != null) {
+                                val totalNotificationCount = roomsInSpace.sumOf { it.notificationCount }
+                                val totalHighlightCount = roomsInSpace.sumOf { it.highlightCount }
+
+                                space.copy(
+                                        latestPreviewableEvent = latestRoomInSpace.latestPreviewableEvent,
+                                        notificationCount = totalNotificationCount,
+                                        highlightCount = totalHighlightCount,
+                                        topic = latestRoomInSpace.displayName,
+                                        hasUnreadMessages = totalNotificationCount > 0
+                                )
+                            } else {
+                                space
+                            }
+                        }
+                    }
+
+                    // ИЗМЕНЕНИЕ 2: combine теперь не обновляет state, а ВОЗВРАЩАЕТ результат.
+                    combine(enrichedSpacesFlow, orphanRoomsFlow) { enrichedSpaces, orphanRooms ->
+                        Timber.d("### UnifiedList Debug: Получено ${enrichedSpaces.size} папок и ${orphanRooms.size} чатов-сирот.")
+                        if (enrichedSpaces.isEmpty()) {
+                            Timber.w("### UnifiedList Debug: ВНИМАНИЕ! Список папок пуст.")
+                        }
+                        val combinedList = enrichedSpaces + orphanRooms
+                        val sortedList = combinedList.sortedByDescending { it.latestPreviewableEvent?.root?.originServerTs ?: 0 }
+
+                        // Просто возвращаем отсортированный список
+                        sortedList
+                    }
+                }
+                // ИЗМЕНЕНИЕ 3: Добавляем onEach, который и будет обновлять state.
+                .onEach { unifiedList ->
+                    // `unifiedList` здесь будет либо `null` (если мы внутри папки), либо отсортированный список.
+                    setState { copy(unifiedRoomList = unifiedList) }
+                }
+                .launchIn(viewModelScope)
+    }
+
 
     private fun observeSpaceChanges() {
         spaceStateHandler.getSelectedSpaceFlow()

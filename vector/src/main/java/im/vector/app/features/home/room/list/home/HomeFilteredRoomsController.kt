@@ -8,10 +8,8 @@
 package im.vector.app.features.home.room.list.home
 
 import androidx.paging.PagedList
-import com.airbnb.epoxy.EpoxyModel
-import com.airbnb.epoxy.paging.PagedListEpoxyController
+import com.airbnb.epoxy.EpoxyController
 import im.vector.app.core.platform.StateView
-import im.vector.app.core.utils.createUIHandler
 import im.vector.app.features.home.RoomListDisplayMode
 import im.vector.app.features.home.room.list.RoomListListener
 import im.vector.app.features.home.room.list.RoomSummaryItemFactory
@@ -20,34 +18,26 @@ import im.vector.app.features.settings.FontScalePreferences
 import org.matrix.android.sdk.api.session.room.ResultBoundaries
 import org.matrix.android.sdk.api.session.room.members.ChangeMembershipState
 import org.matrix.android.sdk.api.session.room.model.RoomSummary
+import timber.log.Timber // <-- УБЕДИТЕСЬ, ЧТО ЭТОТ ИМПОРТ ЕСТЬ
 import javax.inject.Inject
 
 class HomeFilteredRoomsController @Inject constructor(
         private val roomSummaryItemFactory: RoomSummaryItemFactory,
         fontScalePreferences: FontScalePreferences,
-        roomSummaryRoomListDiffCallback: RoomSummaryRoomListDiffCallback,
-) : PagedListEpoxyController<RoomSummary>(
-        // Important it must match the PageList builder notify Looper
-        modelBuildingHandler = createUIHandler(),
-        itemDiffCallback = roomSummaryRoomListDiffCallback,
-) {
+) : EpoxyController() {
 
     private var roomChangeMembershipStates: Map<String, ChangeMembershipState>? = null
         set(value) {
             field = value
-            // ideally we could search for visible models and update only those
-            requestForcedModelBuild()
+            requestModelBuild()
         }
 
     var listener: RoomListListener? = null
 
     private var emptyStateData: StateView.State.Empty? = null
-
     private val shouldUseSingleLine: Boolean
-
-    private var spaces: List<RoomSummary> = emptyList()
-
-
+    private var unifiedList: List<RoomSummary> = emptyList()
+    private var pagedList: PagedList<RoomSummary>? = null
     var initialLoadOccurred = false
 
     init {
@@ -55,75 +45,86 @@ class HomeFilteredRoomsController @Inject constructor(
         shouldUseSingleLine = fontScale.scale > FontScalePreferences.SCALE_LARGE
     }
 
-    fun submitSpacesList(spaces: List<RoomSummary>) {
-        this.spaces = spaces
+    fun submitUnifiedList(list: List<RoomSummary>) {
+        Timber.d("### Controller: submitUnifiedList позван с ${list.size} элементами.")
+        this.unifiedList = list
+        this.pagedList = null
+        this.initialLoadOccurred = true
         requestModelBuild()
     }
 
     fun submitRoomsList(roomsList: PagedList<RoomSummary>) {
-        submitList(roomsList)
-        // If room is empty we may have a new EmptyState to display
-        if (roomsList.isEmpty()) {
-            requestForcedModelBuild()
-        }
+        Timber.d("### Controller: submitRoomsList позван с ${roomsList.size} элементами.")
+        this.pagedList = roomsList
+        this.unifiedList = emptyList()
+        // ФИНАЛЬНАЯ ПРАВКА: Устанавливаем флаг здесь тоже, чтобы empty state работал внутри папок
+        this.initialLoadOccurred = true
+        requestModelBuild()
     }
 
-    override fun addModels(models: List<EpoxyModel<*>>) {
-        // Рисуем наши папки в начале
-        spaces.forEach { spaceSummary ->
-            val spaceModel = roomSummaryItemFactory.create(
-                    roomSummary = spaceSummary,
-                    roomChangeMembershipStates = emptyMap(),
-                    selectedRoomIds = emptySet(),
-                    displayMode = RoomListDisplayMode.ROOMS,
-                    listener = listener,
-                    singleLineLastEvent = shouldUseSingleLine
-            )
-            add(spaceModel)
+    override fun buildModels() {
+        Timber.d("### Controller: buildModels() запущен. unifiedList: ${unifiedList.size}, pagedList: ${pagedList?.size ?: "null"}, initialLoad: $initialLoadOccurred")
+        val finalListener = listener ?: return
+
+        val itemsToRender: List<RoomSummary?> = when {
+            unifiedList.isNotEmpty() -> unifiedList
+            pagedList != null -> pagedList!!
+            else -> emptyList()
+        }
+        Timber.d("### Controller: itemsToRender содержит ${itemsToRender.size} элементов.")
+
+        if (itemsToRender.isEmpty()) {
+            if (initialLoadOccurred) {
+                Timber.d("### Controller: Рисуем EMPTY STATE.")
+                val emptyStateData = this.emptyStateData
+                if (emptyStateData != null) {
+                    roomListEmptyItem {
+                        id("state_item")
+                        emptyData(emptyStateData)
+                    }
+                }
+            } else {
+                Timber.d("### Controller: Ничего не рисуем, ждем initialLoad.")
+            }
+            return
         }
 
-        // Проверяем пустой экран
-        val emptyStateData = this.emptyStateData
-        if (models.isEmpty() && spaces.isEmpty() && emptyStateData != null) {
-            roomListEmptyItem {
-                id("state_item")
-                emptyData(emptyStateData)
+        Timber.d("### Controller: Рендерим ${itemsToRender.size} моделей.")
+        itemsToRender.forEachIndexed { index, roomSummary ->
+            if (roomSummary == null) {
+                RoomSummaryPlaceHolderItem_()
+                        .id("placeholder_$index")
+                        .useSingleLineForLastEvent(shouldUseSingleLine)
+                        .addTo(this)
+            } else {
+                add(roomSummaryItemFactory.create(
+                        roomSummary = roomSummary,
+                        roomChangeMembershipStates = roomChangeMembershipStates.orEmpty(),
+                        selectedRoomIds = emptySet(),
+                        displayMode = RoomListDisplayMode.ROOMS,
+                        listener = finalListener,
+                        singleLineLastEvent = shouldUseSingleLine
+                ))
             }
-        } else {
-            // Рисуем чаты
-            super.addModels(models)
         }
     }
 
     fun boundaryChange(boundary: ResultBoundaries) {
-        // Sometimes the room stays on empty state, need
+        Timber.d("### Controller: boundaryChange позван.")
         val boundaryHasLoadedSomething = boundary.frontLoaded || boundary.zeroItemLoaded
         if (initialLoadOccurred != boundaryHasLoadedSomething) {
             initialLoadOccurred = boundaryHasLoadedSomething
-            requestForcedModelBuild()
+            if (initialLoadOccurred) {
+                requestModelBuild()
+            }
         }
     }
 
     fun submitEmptyStateData(state: StateView.State.Empty?) {
-        this.emptyStateData = state
-    }
-
-    override fun buildItemModel(currentPosition: Int, item: RoomSummary?): EpoxyModel<*> {
-        return if (item == null) {
-            val host = this
-            RoomSummaryPlaceHolderItem_().apply {
-                id(currentPosition)
-                useSingleLineForLastEvent(host.shouldUseSingleLine)
-            }
-        } else {
-            roomSummaryItemFactory.create(
-                    roomSummary = item,
-                    roomChangeMembershipStates = roomChangeMembershipStates.orEmpty(),
-                    selectedRoomIds = emptySet(),
-                    displayMode = RoomListDisplayMode.ROOMS,
-                    listener = listener,
-                    singleLineLastEvent = shouldUseSingleLine
-            )
+        Timber.d("### Controller: submitEmptyStateData позван.")
+        if (state != this.emptyStateData) {
+            this.emptyStateData = state
+            requestModelBuild()
         }
     }
 }

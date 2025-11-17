@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.ConcatAdapter.Config.StableIdMode
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.airbnb.epoxy.OnModelBuildFinishedListener
 import com.airbnb.mvrx.fragmentViewModel
+import com.airbnb.mvrx.withState
 import dagger.hilt.android.AndroidEntryPoint
 import im.vector.app.SpaceStateHandler
 import im.vector.app.core.epoxy.LayoutManagerStateRestorer
@@ -43,6 +44,7 @@ import org.matrix.android.sdk.api.session.room.model.RoomSummary
 import org.matrix.android.sdk.api.session.room.model.SpaceChildInfo
 import org.matrix.android.sdk.api.session.room.model.tag.RoomTag
 import org.matrix.android.sdk.api.session.room.notification.RoomNotificationState
+import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -82,8 +84,6 @@ class HomeRoomListFragment :
 
     override fun onStart() {
         super.onStart()
-
-        // Local rooms should not exist anymore when the room list is shown
         roomListViewModel.handle(HomeRoomListAction.DeleteAllLocalRoom)
     }
 
@@ -134,6 +134,7 @@ class HomeRoomListFragment :
     }
 
     private fun setupRecyclerView() {
+        Timber.d("### Fragment: setupRecyclerView()")
         views.stateView.state = StateView.State.Content
         val layoutManager = LinearLayoutManager(requireContext())
         firstItemObserver = FirstItemUpdatedObserver(layoutManager) {
@@ -149,8 +150,15 @@ class HomeRoomListFragment :
         roomListViewModel.onEach(HomeRoomListViewState::headersData) {
             headersController.submitData(it)
         }
+
+        // ИЗМЕНЕНИЕ: Этот блок теперь будет работать, только если unifiedRoomList еще не готов (null)
         roomListViewModel.filteredPagedRoomSummariesLive.livePagedList.observe(viewLifecycleOwner) { roomsList ->
-            roomsController.submitRoomsList(roomsList)
+            withState(roomListViewModel) { state ->
+                Timber.d("### Fragment: PagedList observer. unifiedList is null? ${state.unifiedRoomList == null}")
+                if (state.unifiedRoomList == null) {
+                    roomsController.submitRoomsList(roomsList)
+                }
+            }
         }
 
         roomListViewModel.filteredPagedRoomSummariesLive.liveBoundaries.observe(viewLifecycleOwner) {
@@ -161,20 +169,23 @@ class HomeRoomListFragment :
             roomsController.submitEmptyStateData(emptyState)
         }
 
-        roomListViewModel.onEach(HomeRoomListViewState::spaces) { spacesList ->
-            roomsController.submitSpacesList(spacesList)
+        // ИЗМЕНЕНИЕ: Этот блок теперь срабатывает, только когда unifiedRoomList НЕ null
+        roomListViewModel.onEach(HomeRoomListViewState::unifiedRoomList) { unifiedList ->
+            Timber.d("### Fragment: unifiedList observer. unifiedList is null? ${unifiedList == null}. size: ${unifiedList?.size}")
+            if (unifiedList != null) {
+                roomsController.submitUnifiedList(unifiedList)
+            }
         }
 
         setUpAdapters()
-
         views.roomListView.adapter = concatAdapter
-
         concatAdapter.registerAdapterDataObserver(firstItemObserver)
     }
 
     override fun onSpaceClicked(space: RoomSummary) {
         spaceStateHandler.setCurrentSpace(space.roomId)
     }
+
     override fun invalidate() = Unit
 
     private fun setUpAdapters() {
@@ -231,10 +242,12 @@ class HomeRoomListFragment :
         super.onDestroyView()
     }
 
-    // region RoomListListener
-
     override fun onRoomClicked(room: RoomSummary) {
-        roomListViewModel.handle(HomeRoomListAction.SelectRoom(room))
+        if (room.roomType == "m.space") {
+            spaceStateHandler.setCurrentSpace(room.roomId)
+        } else {
+            roomListViewModel.handle(HomeRoomListAction.SelectRoom(room))
+        }
     }
 
     override fun onRoomLongClicked(room: RoomSummary): Boolean {
@@ -246,12 +259,7 @@ class HomeRoomListFragment :
     }
 
     override fun onRejectRoomInvitation(room: RoomSummary) = Unit
-
     override fun onAcceptRoomInvitation(room: RoomSummary) = Unit
-
     override fun onJoinSuggestedRoom(room: SpaceChildInfo) = Unit
-
     override fun onSuggestedRoomClicked(room: SpaceChildInfo) = Unit
-
-    // endregion
 }
